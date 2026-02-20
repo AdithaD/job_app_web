@@ -1,7 +1,7 @@
 import { fail, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 
-import { businessSettings } from "$lib/server/db/schema";
+import { businessSettings, user } from "$lib/server/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { message, superValidate } from "sveltekit-superforms";
@@ -71,12 +71,14 @@ export const actions: Actions = {
             accountName: form.data.accountName || null,
             terms: form.data.terms || null,
         };
+        let bs = await event.locals.db.select().from(businessSettings).where(eq(businessSettings.userId, event.locals.user.id));
 
-        await event.locals.db
-            .update(businessSettings)
-            .set(updateData)
-            .where(eq(businessSettings.userId, event.locals.user.id));
+        if (bs.length > 0) {
+            await event.locals.db.update(businessSettings).set(updateData).where(eq(businessSettings.userId, event.locals.user.id));
+        } else {
+            await event.locals.db.insert(businessSettings).values({ userId: event.locals.user.id, ...updateData });
+        }
 
-        return message(form, "Settings updated!");
+        return message(form, "Settings updated!!");
     }
 };
