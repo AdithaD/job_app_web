@@ -41,6 +41,7 @@ class ModernInvoiceGenerator {
         this.addInvoiceDetails();
         this.addTotalHighlight();
         this.addWorksTable();
+        this.ensureSpaceForTotals();
         this.addTotalsSection();
         this.addFooter();
         this.doc.end();
@@ -294,27 +295,46 @@ class ModernInvoiceGenerator {
                 work.materials.reduce((sum, m) => sum + (m.quantity * m.cost), 0);
             const workTotal = labourCost + materialCost;
 
+            // Calculate row height
+            let rowHeight = 18; // Base height for title
+
+            if (work.description) {
+                const descHeight = this.doc.fontSize(8).heightOfString(work.description, {
+                    width: 300,
+                    lineGap: 2
+                });
+                rowHeight += descHeight + 4; // Add description height + small gap
+            }
+
+            if (work.labourHours > 0 && this.data.showLabour) {
+                rowHeight += 12; // Labour line
+            }
+
+            if (this.data.showMaterials && work.materials.length > 0) {
+                rowHeight += work.materials.length * 12; // Each material line
+            }
+
+            rowHeight = Math.max(rowHeight, 20); // Minimum row height
+            rowHeight += 8; // Bottom padding
+
             // Alternate row background
             if (index % 2 === 0) {
                 this.doc
                     .fillColor('#f9fafb')
-                    .rect(this.margin, tableY - 5, this.pageWidth - 2 * this.margin, 20)
+                    .rect(this.margin, tableY - 5, this.pageWidth - 2 * this.margin, rowHeight)
                     .fill();
             }
 
-            // Work title
+            // Work title and amount
             this.doc
                 .fillColor('black')
                 .font('Helvetica-Bold')
-                .text(work.title, this.margin + 10, tableY, { width: 250 });
-
-            // Work amount
-            this.doc
+                .text(work.title, this.margin + 10, tableY, { width: 250 })
                 .text('', this.pageWidth - this.margin - 180, tableY, { width: 40, align: 'center' })
                 .text('', this.pageWidth - this.margin - 130, tableY, { width: 60, align: 'right' })
                 .text(`$${workTotal.toFixed(2)}`, this.pageWidth - this.margin - 60, tableY, { width: 50, align: 'right' });
 
-            tableY += 18;
+            let currentY = tableY + 18;
 
             // Work description (if exists)
             if (work.description) {
@@ -322,8 +342,11 @@ class ModernInvoiceGenerator {
                     .fontSize(8)
                     .fillColor('#6b7280')
                     .font('Helvetica')
-                    .text(work.description, this.margin + 20, tableY, { width: 300 });
-                tableY += 12;
+                    .text(work.description, this.margin + 20, currentY, { width: 300 });
+                currentY += this.doc.fontSize(8).heightOfString(work.description, {
+                    width: 300,
+                    lineGap: 2
+                }) + 4;
             }
 
             // Labour details
@@ -331,8 +354,8 @@ class ModernInvoiceGenerator {
                 this.doc
                     .fontSize(8)
                     .fillColor('#6b7280')
-                    .text(`Labour: ${work.labourHours}h @ $${work.labourRate}/h`, this.margin + 20, tableY);
-                tableY += 12;
+                    .text(`Labour: ${work.labourHours}h @ $${work.labourRate}/h`, this.margin + 20, currentY);
+                currentY += 12;
             }
 
             // Materials (if enabled)
@@ -342,22 +365,33 @@ class ModernInvoiceGenerator {
                     this.doc
                         .fontSize(8)
                         .fillColor('#6b7280')
-                        .text(`• ${material.name}`, this.margin + 20, tableY)
-                        .text(`${material.quantity}`, this.pageWidth - this.margin - 180, tableY, { width: 40, align: 'center' })
-                        .text(`$${material.cost.toFixed(2)}`, this.pageWidth - this.margin - 130, tableY, { width: 60, align: 'right' })
-                        .text(`$${matTotal.toFixed(2)}`, this.pageWidth - this.margin - 60, tableY, { width: 50, align: 'right' });
-                    tableY += 12;
+                        .text(`• ${material.name}`, this.margin + 20, currentY)
+                        .text(`${material.quantity}`, this.pageWidth - this.margin - 180, currentY, { width: 40, align: 'center' })
+                        .text(`$${material.cost.toFixed(2)}`, this.pageWidth - this.margin - 130, currentY, { width: 60, align: 'right' })
+                        .text(`$${matTotal.toFixed(2)}`, this.pageWidth - this.margin - 60, currentY, { width: 50, align: 'right' });
+                    currentY += 12;
                 });
             }
 
-            tableY += 8;
+            // Store the new tableY accounting for the row height
+            const newTableY = tableY + rowHeight;
 
-            // Check if we need a new page
-            if (tableY > 700) {
+            // Check if we need a new page before adding the next row
+            if (newTableY > 700) {
                 this.doc.addPage();
                 tableY = 50;
+            } else {
+                tableY = newTableY;
             }
         });
+    }
+
+    ensureSpaceForTotals() {
+        // Ensure the entire totals section fits on the remaining page space
+        const estimatedTotalsHeight = 120; // Conservative estimate for totals section height
+        if (this.doc.y + estimatedTotalsHeight > 700) {
+            this.doc.addPage();
+        }
     }
 
     addTotalsSection() {
