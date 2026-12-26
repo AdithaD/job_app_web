@@ -218,9 +218,9 @@
 
 			<div class="grow"></div>
 			<div class="flex gap-2">
-				<Button 
-					class="grow" 
-					variant="secondary" 
+				<Button
+					class="grow"
+					variant="secondary"
 					onclick={() => {
 						documentType = 'quote';
 						documentDialogOpen = true;
@@ -228,9 +228,9 @@
 				>
 					Generate Quote
 				</Button>
-				<Button 
-					class="grow" 
-					variant="secondary" 
+				<Button
+					class="grow"
+					variant="secondary"
 					onclick={() => {
 						documentType = 'invoice';
 						documentDialogOpen = true;
@@ -260,9 +260,7 @@
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto">
 		<Dialog.Header>
 			<Dialog.Title>Generate {documentType === 'quote' ? 'Quote' : 'Invoice'}</Dialog.Title>
-			<Dialog.Description>
-				Configure document options before generating the PDF.
-			</Dialog.Description>
+			<Dialog.Description>Configure document options before generating the PDF.</Dialog.Description>
 		</Dialog.Header>
 		<form
 			method="POST"
@@ -303,7 +301,8 @@
 						required
 					/>
 					<p class="text-xs text-muted-foreground">
-						Full ID: {documentType === 'quote' ? 'Q' : 'INV'}-{data.job.jobNumber}-{documentId || 'XXX'}
+						Full ID: {documentType === 'quote' ? 'Q' : 'INV'}-{data.job.jobNumber}-{documentId ||
+							'XXX'}
 					</p>
 				</div>
 
@@ -314,29 +313,22 @@
 						name="showMaterials"
 						value="true"
 						checked={showMaterials}
-						onCheckedChange={(checked) => showMaterials = checked === true}
+						onCheckedChange={(checked) => (showMaterials = checked === true)}
 					/>
 					<Label for="showMaterials" class="cursor-pointer font-normal">
 						Show material breakdown
 					</Label>
 				</div>
-
-				<!-- Show Labour (Quote only) -->
-				{#if documentType === 'quote'}
-					<div class="flex items-center space-x-2">
-						<Checkbox
-							id="showLabour"
-							name="showLabour"
-							value="true"
-							checked={showLabour}
-							onCheckedChange={(checked) => showLabour = checked === true}
-						/>
-						<Label for="showLabour" class="cursor-pointer font-normal">
-							Show labour breakdown
-						</Label>
-					</div>
-				{/if}
-
+				<div class="flex items-center space-x-2">
+					<Checkbox
+						id="showLabour"
+						name="showLabour"
+						value="true"
+						checked={showLabour}
+						onCheckedChange={(checked) => (showLabour = checked === true)}
+					/>
+					<Label for="showLabour" class="cursor-pointer font-normal">Show labour breakdown</Label>
+				</div>
 				<!-- Discount -->
 				<div class="space-y-2">
 					<Label for="discount">Discount (%)</Label>
@@ -359,7 +351,7 @@
 						name="showPaymentDetails"
 						value="true"
 						checked={showPaymentDetails}
-						onCheckedChange={(checked) => showPaymentDetails = checked === true}
+						onCheckedChange={(checked) => (showPaymentDetails = checked === true)}
 					/>
 					<Label for="showPaymentDetails" class="cursor-pointer font-normal">
 						Show payment details
@@ -405,7 +397,9 @@
 					Cancel
 				</Button>
 				<Button type="submit" disabled={isGenerating}>
-					{isGenerating ? 'Generating...' : `Generate ${documentType === 'quote' ? 'Quote' : 'Invoice'}`}
+					{isGenerating
+						? 'Generating...'
+						: `Generate ${documentType === 'quote' ? 'Quote' : 'Invoice'}`}
 				</Button>
 			</Dialog.Footer>
 		</form>
